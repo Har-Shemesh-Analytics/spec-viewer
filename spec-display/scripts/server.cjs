@@ -76,78 +76,223 @@ function buildHtml(filename) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${displayName}</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"><\/script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"><\/script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.6;
-      color: #24292e;
-      background: #fff;
-      padding: 2rem 1rem;
+
+    :root {
+      --bg: #fafaf9;
+      --text: #1c1917;
+      --text-secondary: #3c3836;
+      --text-muted: #6b6560;
+      --heading-font: Georgia, 'Times New Roman', serif;
+      --body-font: Georgia, 'Times New Roman', serif;
+      --mono-font: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      --border: #e7e5e4;
+      --code-bg: #f5f5f4;
+      --code-border: #d6d3d1;
+      --code-text: #57534e;
+      --blockquote-border: #d6d3d1;
+      --blockquote-text: #57534e;
+      --link: #b45309;
+      --status-bg: #ecfdf5;
+      --status-text: #059669;
+      --status-border: #a7f3d0;
+      --status-disconnected-bg: #fef2f2;
+      --status-disconnected-text: #dc2626;
+      --status-disconnected-border: #fecaca;
+      --table-header-bg: #f5f5f4;
+      --table-stripe-bg: #fafaf9;
+      --toggle-text: #78716c;
     }
-    #shell { max-width: 800px; margin: 0 auto; }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --text: #f8fafc;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --heading-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      --body-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      --border: #334155;
+      --code-bg: #1e293b;
+      --code-border: #334155;
+      --code-text: #7dd3fc;
+      --blockquote-border: #334155;
+      --blockquote-text: #64748b;
+      --link: #38bdf8;
+      --status-bg: rgba(56,189,248,0.1);
+      --status-text: #38bdf8;
+      --status-border: rgba(56,189,248,0.2);
+      --status-disconnected-bg: rgba(239,68,68,0.1);
+      --status-disconnected-text: #f87171;
+      --status-disconnected-border: rgba(239,68,68,0.2);
+      --table-header-bg: #1e293b;
+      --table-stripe-bg: rgba(30,41,59,0.5);
+      --toggle-text: #64748b;
+    }
+
+    body {
+      font-family: var(--body-font);
+      font-size: 24px;
+      line-height: 1.8;
+      color: var(--text-secondary);
+      background: var(--bg);
+      padding: 2.5rem 1.5rem;
+      transition: background 0.3s, color 0.3s;
+    }
+    #shell { max-width: 960px; margin: 0 auto; }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 2rem;
+      margin-bottom: 2.5rem;
       padding-bottom: 1rem;
-      border-bottom: 1px solid #e1e4e8;
+      border-bottom: 1px solid var(--border);
     }
-    header h1 { font-size: 1.1rem; font-weight: 600; color: #586069; }
+    header h1 {
+      font-family: var(--body-font);
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    #theme-toggle {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+      color: var(--toggle-text);
+      transition: color 0.2s;
+      line-height: 1;
+    }
+    #theme-toggle:hover { color: var(--text); }
     #status {
-      font-size: 0.8rem;
-      padding: 2px 8px;
+      font-family: var(--mono-font);
+      font-size: 0.7rem;
+      padding: 2px 10px;
       border-radius: 12px;
-      background: #f1f8ff;
-      color: #0366d6;
-      border: 1px solid #c8e1ff;
+      background: var(--status-bg);
+      color: var(--status-text);
+      border: 1px solid var(--status-border);
+      letter-spacing: 0.03em;
     }
-    #status.disconnected { background: #fff5f5; color: #cb2431; border-color: #ffdce0; }
+    #status.disconnected {
+      background: var(--status-disconnected-bg);
+      color: var(--status-disconnected-text);
+      border-color: var(--status-disconnected-border);
+    }
+
     #content h1, #content h2, #content h3, #content h4, #content h5, #content h6 {
-      margin-top: 1.5rem;
-      margin-bottom: 0.5rem;
-      font-weight: 600;
-      line-height: 1.25;
+      font-family: var(--heading-font);
+      color: var(--text);
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+      line-height: 1.3;
     }
-    #content h1 { font-size: 2rem; border-bottom: 1px solid #e1e4e8; padding-bottom: 0.3rem; }
-    #content h2 { font-size: 1.5rem; border-bottom: 1px solid #e1e4e8; padding-bottom: 0.3rem; }
-    #content p { margin-bottom: 1rem; }
-    #content ul, #content ol { margin-bottom: 1rem; padding-left: 2rem; }
-    #content li { margin-bottom: 0.25rem; }
+    #content h1 { font-size: 1.85rem; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    #content h2 { font-size: 1.4rem; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    #content h3 { font-size: 1.15rem; font-weight: 600; }
+    #content h4 { font-size: 1rem; font-weight: 600; }
+    #content p { margin-bottom: 1.1rem; }
+    #content ul, #content ol { margin-bottom: 1.1rem; padding-left: 2rem; }
+    #content li { margin-bottom: 0.4rem; }
+    #content strong { color: var(--text); }
+
     #content code {
-      background: #f6f8fa;
+      background: var(--code-bg);
       padding: 0.2em 0.4em;
       border-radius: 3px;
-      font-size: 0.9em;
-      font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      font-size: 0.95em;
+      font-family: var(--mono-font);
+      color: var(--code-text);
     }
-    #content pre { background: #f6f8fa; border-radius: 6px; padding: 1rem; overflow-x: auto; margin-bottom: 1rem; }
-    #content pre code { background: none; padding: 0; font-size: 0.875rem; }
-    #content blockquote { border-left: 4px solid #e1e4e8; padding: 0 1rem; color: #6a737d; margin-bottom: 1rem; }
-    #content table { border-collapse: collapse; width: 100%; margin-bottom: 1rem; }
-    #content th, #content td { border: 1px solid #e1e4e8; padding: 6px 13px; }
-    #content th { background: #f6f8fa; font-weight: 600; }
-    #content tr:nth-child(even) { background: #f6f8fa; }
-    #content a { color: #0366d6; text-decoration: none; }
+    #content pre {
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: 6px;
+      padding: 1.1rem;
+      overflow-x: auto;
+      margin-bottom: 1.1rem;
+    }
+    [data-theme="light"] #content pre {
+      border: none;
+      border-left: 3px solid var(--code-border);
+      border-radius: 0 6px 6px 0;
+    }
+    #content pre code {
+      background: none;
+      padding: 0;
+      font-size: 0.95em;
+      color: var(--code-text);
+    }
+    #content blockquote {
+      border-left: 3px solid var(--blockquote-border);
+      padding: 0.5rem 1rem;
+      color: var(--blockquote-text);
+      margin-bottom: 1.1rem;
+      font-style: italic;
+      font-size: 1em;
+    }
+    #content table { border-collapse: collapse; width: 100%; margin-bottom: 1.1rem; }
+    #content th, #content td { border: 1px solid var(--border); padding: 8px 14px; }
+    #content th { background: var(--table-header-bg); font-weight: 600; color: var(--text); }
+    #content tr:nth-child(even) { background: var(--table-stripe-bg); }
+    #content a { color: var(--link); text-decoration: none; }
     #content a:hover { text-decoration: underline; }
-    #content hr { border: 0; border-top: 1px solid #e1e4e8; margin: 1.5rem 0; }
-    #content img { max-width: 100%; }
+    #content hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    #content img { max-width: 100%; border-radius: 4px; }
   </style>
 </head>
 <body>
   <div id="shell">
     <header>
       <h1>${displayName}</h1>
-      <span id="status">live</span>
+      <div class="header-controls">
+        <button id="theme-toggle" title="Toggle theme" aria-label="Toggle theme"></button>
+        <span id="status">live</span>
+      </div>
     </header>
     <div id="content"></div>
   </div>
   <script>
+    var HLJS_LIGHT = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
+    var HLJS_DARK = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css';
+
+    function getPreferredTheme() {
+      var saved = localStorage.getItem('spec-display-theme');
+      if (saved) return saved;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('theme-toggle').textContent = theme === 'dark' ? '\\u2600\\uFE0F' : '\\uD83C\\uDF19';
+      document.getElementById('hljs-theme').href = theme === 'dark' ? HLJS_DARK : HLJS_LIGHT;
+    }
+
+    applyTheme(getPreferredTheme());
+
+    document.getElementById('theme-toggle').addEventListener('click', function() {
+      var current = document.documentElement.getAttribute('data-theme');
+      var next = current === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('spec-display-theme', next);
+      applyTheme(next);
+    });
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
+      if (!localStorage.getItem('spec-display-theme')) {
+        applyTheme(e.matches ? 'dark' : 'light');
+      }
+    });
+
     marked.setOptions({
       highlight: function(code, lang) {
         if (lang && hljs.getLanguage(lang)) {
@@ -159,8 +304,8 @@ function buildHtml(filename) {
 
     function loadContent() {
       fetch('/content')
-        .then(r => r.text())
-        .then(md => {
+        .then(function(r) { return r.text(); })
+        .then(function(md) {
           document.getElementById('content').innerHTML = marked.parse(md);
         })
         .catch(console.error);
@@ -169,8 +314,8 @@ function buildHtml(filename) {
     loadContent();
 
     function connectWs() {
-      const ws = new WebSocket('ws://' + location.host);
-      const statusEl = document.getElementById('status');
+      var ws = new WebSocket('ws://' + location.host);
+      var statusEl = document.getElementById('status');
 
       ws.onopen = function() {
         statusEl.textContent = 'live';
@@ -193,7 +338,7 @@ function buildHtml(filename) {
     }
 
     connectWs();
-  </script>
+  <\/script>
 </body>
 </html>`;
 }
