@@ -354,3 +354,10 @@ function startServer() {
 }
 
 module.exports = { computeAcceptKey, encodeFrame, decodeFrame, OPCODES, startServer };
+
+if (require.main === module) {
+  startServer().catch((err) => {
+    console.error(JSON.stringify({ error: String(err) }));
+    process.exit(1);
+  });
+}
