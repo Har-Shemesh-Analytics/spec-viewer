@@ -1,4 +1,4 @@
-# spec-display
+# spec-viewer
 
 A Claude Code skill that opens markdown files in the browser with live reload. Built for reviewing specs, plans, and design documents during Claude Code sessions.
 
@@ -15,8 +15,8 @@ A Claude Code skill that opens markdown files in the browser with live reload. B
 Clone the repo and symlink into your Claude Code skills directory:
 
 ```bash
-git clone <repo-url> spec-displayer
-ln -sf "$(pwd)/spec-displayer/spec-display" ~/.claude/skills/spec-display
+git clone <repo-url> spec-viewerer
+ln -sf "$(pwd)/spec-viewerer/spec-viewer" ~/.claude/skills/spec-viewer
 ```
 
 The skill is available immediately in all Claude Code sessions.
@@ -29,7 +29,7 @@ In a Claude Code session, ask Claude to show you a file:
 - "open the plan in the browser"
 - "preview docs/design.md"
 
-Or invoke directly: `/spec-display <path>`
+Or invoke directly: `/spec-viewer <path>`
 
 To stop: "stop the spec viewer" or "kill the preview server"
 
@@ -37,11 +37,11 @@ To stop: "stop the spec viewer" or "kill the preview server"
 
 ```bash
 # Start
-spec-display/scripts/start-server.sh /path/to/file.md
+spec-viewer/scripts/start-server.sh /path/to/file.md
 # => {"type":"server-started","port":52341,"pid":1234,"url":"http://127.0.0.1:52341","file":"/path/to/file.md"}
 
 # Stop
-spec-display/scripts/stop-server.sh <port>
+spec-viewer/scripts/stop-server.sh <port>
 # => {"status":"stopped"}
 ```
 

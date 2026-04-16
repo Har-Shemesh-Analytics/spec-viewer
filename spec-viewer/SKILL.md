@@ -1,9 +1,9 @@
 ---
-name: spec-display
+name: spec-viewer
 description: Use when the user asks to view, preview, or review a markdown spec, plan, or design document in the browser
 ---
 
-# Spec Display
+# Spec Viewer
 
 Opens a markdown file in the browser with live reload. For reviewing specs, plans, and design documents during Claude Code sessions.
 
