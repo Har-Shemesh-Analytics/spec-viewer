@@ -60,7 +60,7 @@ Single-file Node.js server using only stdlib modules: `http`, `fs`, `path`, `cry
 ### Lifecycle
 
 - Binds to `127.0.0.1`, port 0 (OS picks available port)
-- Opens browser via `open` command (macOS)
+- Opens browser via platform detection: `open` on macOS, `xdg-open` on Linux
 - Writes PID to `/tmp/spec-display-<port>.pid`
 - Monitors parent PID — shuts down when parent exits
 - 30-minute idle timeout as safety net
