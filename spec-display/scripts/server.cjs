@@ -200,6 +200,11 @@ function startServer() {
     const file = process.env.SPEC_DISPLAY_FILE || '';
 
     const clients = new Set();
+    let lastActivity = Date.now();
+
+    function touchActivity() {
+      lastActivity = Date.now();
+    }
 
     function broadcast(msg) {
       const payload = Buffer.from(JSON.stringify(msg));
@@ -243,6 +248,7 @@ function startServer() {
     startWatcher();
 
     const server = http.createServer((req, res) => {
+      touchActivity();
       if (req.url === '/') {
         const html = buildHtml(file);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -275,9 +281,11 @@ function startServer() {
       );
 
       clients.add(socket);
+      touchActivity();
 
       let buf = Buffer.alloc(0);
       socket.on('data', (chunk) => {
+        touchActivity();
         buf = Buffer.concat([buf, chunk]);
         while (true) {
           const frame = decodeFrame(buf);
@@ -296,7 +304,52 @@ function startServer() {
       socket.on('error', () => clients.delete(socket));
     });
 
-    server.listen(port, host, () => resolve(server));
+    server.listen(port, host, () => {
+      const actualPort = server.address().port;
+      const pidFile = `/tmp/spec-display-${actualPort}.pid`;
+
+      fs.writeFileSync(pidFile, String(process.pid));
+
+      server.on('close', () => {
+        try { fs.unlinkSync(pidFile); } catch (_) {}
+      });
+
+      console.log(JSON.stringify({
+        type: 'server-started',
+        port: actualPort,
+        pid: process.pid,
+        url: `http://${host}:${actualPort}`,
+        file,
+      }));
+
+      const ownerPid = process.env.SPEC_DISPLAY_OWNER_PID
+        ? parseInt(process.env.SPEC_DISPLAY_OWNER_PID, 10)
+        : null;
+
+      const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+
+      const interval = setInterval(() => {
+        if (ownerPid) {
+          try {
+            process.kill(ownerPid, 0);
+          } catch (_) {
+            server.close();
+            clearInterval(interval);
+            return;
+          }
+        }
+
+        if (Date.now() - lastActivity > IDLE_TIMEOUT_MS) {
+          server.close();
+          clearInterval(interval);
+        }
+      }, 60 * 1000);
+
+      interval.unref();
+
+      resolve(server);
+    });
+
   });
 }
 
