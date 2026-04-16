@@ -199,6 +199,49 @@ function startServer() {
     const port = parseInt(process.env.SPEC_DISPLAY_PORT || DEFAULT_PORT, 10);
     const file = process.env.SPEC_DISPLAY_FILE || '';
 
+    const clients = new Set();
+
+    function broadcast(msg) {
+      const payload = Buffer.from(JSON.stringify(msg));
+      const frame = encodeFrame(OPCODES.TEXT, payload);
+      for (const socket of clients) {
+        try { socket.write(frame); } catch (_) { clients.delete(socket); }
+      }
+    }
+
+    // Watch the parent directory and filter for the target filename.
+    // fs.watch on individual files is unreliable on macOS after recreation.
+    const watchDir = path.dirname(file);
+    const watchBase = path.basename(file);
+    let debounceTimer = null;
+
+    function startWatcher() {
+      try {
+        const watcher = fs.watch(watchDir, (eventType, filename) => {
+          if (filename !== watchBase) return;
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => {
+            fs.access(file, fs.constants.F_OK, (err) => {
+              if (!err) broadcast({ type: 'update' });
+            });
+          }, 200);
+        });
+        watcher.on('error', () => pollUntilExists());
+      } catch (_) {
+        pollUntilExists();
+      }
+    }
+
+    function pollUntilExists() {
+      const timer = setInterval(() => {
+        fs.access(file, fs.constants.F_OK, (err) => {
+          if (!err) { clearInterval(timer); startWatcher(); }
+        });
+      }, 500);
+    }
+
+    startWatcher();
+
     const server = http.createServer((req, res) => {
       if (req.url === '/') {
         const html = buildHtml(file);
@@ -217,6 +260,40 @@ function startServer() {
         res.writeHead(404);
         res.end('Not found');
       }
+    });
+
+    server.on('upgrade', (req, socket) => {
+      const clientKey = req.headers['sec-websocket-key'];
+      if (!clientKey) { socket.destroy(); return; }
+
+      const acceptKey = computeAcceptKey(clientKey);
+      socket.write(
+        'HTTP/1.1 101 Switching Protocols\r\n' +
+        'Upgrade: websocket\r\n' +
+        'Connection: Upgrade\r\n' +
+        'Sec-WebSocket-Accept: ' + acceptKey + '\r\n\r\n'
+      );
+
+      clients.add(socket);
+
+      let buf = Buffer.alloc(0);
+      socket.on('data', (chunk) => {
+        buf = Buffer.concat([buf, chunk]);
+        while (true) {
+          const frame = decodeFrame(buf);
+          if (!frame) break;
+          buf = buf.slice(frame.bytesConsumed);
+          if (frame.opcode === OPCODES.PING) {
+            socket.write(encodeFrame(OPCODES.PONG, frame.payload));
+          } else if (frame.opcode === OPCODES.CLOSE) {
+            socket.write(encodeFrame(OPCODES.CLOSE, Buffer.alloc(0)));
+            socket.end();
+          }
+        }
+      });
+
+      socket.on('close', () => clients.delete(socket));
+      socket.on('error', () => clients.delete(socket));
     });
 
     server.listen(port, host, () => resolve(server));
