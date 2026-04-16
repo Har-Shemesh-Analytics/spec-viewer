@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { execFile } = require('child_process');
 
 const OPCODES = { TEXT: 0x01, CLOSE: 0x08, PING: 0x09, PONG: 0x0A };
 const WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -62,6 +63,10 @@ function decodeFrame(buffer) {
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 7654;
+
+function getOpenCommand() {
+  return process.platform === 'darwin' ? 'open' : 'xdg-open';
+}
 
 function buildHtml(filename) {
   const displayName = path.basename(filename);
@@ -314,13 +319,19 @@ function startServer() {
         try { fs.unlinkSync(pidFile); } catch (_) {}
       });
 
+      const url = `http://${host}:${actualPort}`;
+
       console.log(JSON.stringify({
         type: 'server-started',
         port: actualPort,
         pid: process.pid,
-        url: `http://${host}:${actualPort}`,
+        url,
         file,
       }));
+
+      execFile(getOpenCommand(), [url], (err) => {
+        if (err) console.error('Failed to open browser:', err.message);
+      });
 
       const ownerPid = process.env.SPEC_DISPLAY_OWNER_PID
         ? parseInt(process.env.SPEC_DISPLAY_OWNER_PID, 10)
@@ -353,7 +364,7 @@ function startServer() {
   });
 }
 
-module.exports = { computeAcceptKey, encodeFrame, decodeFrame, OPCODES, startServer };
+module.exports = { computeAcceptKey, encodeFrame, decodeFrame, OPCODES, startServer, getOpenCommand };
 
 if (require.main === module) {
   startServer().catch((err) => {
