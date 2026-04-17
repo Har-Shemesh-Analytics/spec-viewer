@@ -408,8 +408,43 @@ function buildHtml(filename) {
         .then(function(r) { return r.text(); })
         .then(function(md) {
           document.getElementById('content').innerHTML = marked.parse(md);
+          buildToc();
         })
         .catch(console.error);
+    }
+
+    function buildToc() {
+      var list = document.getElementById('toc-list');
+      while (list.firstChild) list.removeChild(list.firstChild);
+      var headings = document.querySelectorAll('#content h1, #content h2, #content h3');
+      if (headings.length === 0) {
+        var empty = document.createElement('li');
+        empty.className = 'toc-empty';
+        empty.textContent = 'No sections';
+        list.appendChild(empty);
+        return [];
+      }
+      var seen = Object.create(null);
+      var items = [];
+      headings.forEach(function(h) {
+        var text = h.textContent.trim();
+        var base = slugify(text);
+        var slug = base;
+        var n = 2;
+        while (seen[slug]) { slug = base + '-' + n; n++; }
+        seen[slug] = true;
+        h.id = slug;
+        var li = document.createElement('li');
+        li.className = 'toc-' + h.tagName.toLowerCase();
+        li.dataset.slug = slug;
+        var a = document.createElement('a');
+        a.href = '#' + slug;
+        a.textContent = text;
+        li.appendChild(a);
+        list.appendChild(li);
+        items.push({ heading: h, li: li });
+      });
+      return items;
     }
 
     loadContent();

@@ -43,6 +43,10 @@ async function runTests() {
     assert(index.body.includes('@media print'), 'shell must hide sidebar in print');
     assert(index.body.includes('translateX(-100%)'), 'shell must slide drawer off-screen by default on narrow viewports');
 
+    assert(index.body.includes('function buildToc'), 'shell must include buildToc function');
+    assert(index.body.includes("querySelectorAll('#content h1, #content h2, #content h3')"),
+           'buildToc must walk h1-h3');
+
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');
 
