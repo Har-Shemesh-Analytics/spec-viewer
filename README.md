@@ -5,6 +5,7 @@ A Claude Code skill that opens markdown files in the browser with live reload. B
 ## Features
 
 - Renders markdown with syntax-highlighted code blocks
+- Table-of-contents sidebar with active-section highlight
 - Live reload — edits to the file appear instantly in the browser
 - Light/dark theme toggle (defaults to system preference)
 - Zero dependencies — just Node.js stdlib + CDN-loaded libraries
