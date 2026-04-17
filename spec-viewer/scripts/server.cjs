@@ -489,10 +489,12 @@ function buildHtml(filename) {
     });
     document.getElementById('toc-backdrop').addEventListener('click', closeDrawer);
     document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') closeDrawer();
+      if (e.key === 'Escape' && document.getElementById('toc').classList.contains('open')) {
+        closeDrawer();
+      }
     });
     document.getElementById('toc-list').addEventListener('click', function(e) {
-      if (e.target.tagName === 'A') closeDrawer();
+      if (e.target.closest('a')) closeDrawer();
     });
 
     loadContent();
