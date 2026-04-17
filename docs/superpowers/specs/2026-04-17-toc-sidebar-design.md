@@ -12,7 +12,7 @@ Scope is limited to the viewer's own rendering — no change to the markdown sou
 
 ## Scope
 
-- **Heading depth:** h1–h4.
+- **Heading depth:** h1–h3.
 - **Tree shape:** flat, always expanded. No collapsible nodes in v1.
 - **Layout:** sidebar on the left, content column stays centered at its current 960px reading width.
 - **Responsive:** sidebar auto-hides below 1200px viewport width; a `☰ Contents` button in the header opens it as an overlay drawer.
@@ -59,12 +59,12 @@ The ToC is built entirely in the browser. The server is unchanged. All new code 
 Runs after every markdown render (both on initial load and on every live-reload), inside `loadContent()`:
 
 1. Parse markdown and insert into `#content` (existing behavior).
-2. `querySelectorAll('#content h1, #content h2, #content h3, #content h4')`.
+2. `querySelectorAll('#content h1, #content h2, #content h3')`.
 3. For each heading:
    - Compute a slug from `heading.textContent` via the shared slugifier (see below).
    - De-dupe by appending `-2`, `-3`, etc. when a slug is already used in this render pass.
    - Assign `heading.id = slug`.
-4. Build a `<ul>` where each `<li>` has a class `toc-h1` / `toc-h2` / `toc-h3` / `toc-h4` for indentation and an `<a href="#slug">` with the heading's plain-text label.
+4. Build a `<ul>` where each `<li>` has a class `toc-h1` / `toc-h2` / `toc-h3` for indentation and an `<a href="#slug">` with the heading's plain-text label.
 5. Replace the contents of `#toc`.
 6. Rebuild the `IntersectionObserver` (see Interaction below).
 
@@ -87,7 +87,7 @@ The file is `require`-able from Node (for tests) and its source is read by `buil
 
 **Active-section tracking.** One `IntersectionObserver`:
 
-- Observes all h1–h4 nodes in `#content`.
+- Observes all h1–h3 nodes in `#content`.
 - `rootMargin: "0px 0px -70% 0px"` — a heading counts as "active" when it reaches roughly the top third of the viewport, not when it enters the bottom.
 - Callback: track all currently-intersecting headings; pick the last one in document order; set `.active` on the matching ToC `<li>`.
 - Rebuilt inside `loadContent()` after every render (headings are replaced).
@@ -130,7 +130,7 @@ The file is `require`-able from Node (for tests) and its source is read by `buil
 Uses the existing CSS variables (`--bg`, `--text-secondary`, `--text-muted`, `--border`, `--link`, `--heading-font`, `--body-font`). No new variables.
 
 - ToC font: existing body font, `font-size: 0.7em` relative to the 24px body (≈17px).
-- Indentation by level: h1 flush left, h2 +12px, h3 +24px, h4 +36px. h1 bold; h2–h4 regular weight.
+- Indentation by level: h1 flush left, h2 +12px, h3 +24px. h1 bold; h2–h3 regular weight.
 - Active item: left border 2px in `--link`, bold text, no background fill.
 - Hover: faint background using the existing `--code-bg` color.
 - Top label above the list: small uppercase "On this page" in `--text-muted`.
@@ -161,7 +161,7 @@ Smoke test that the HTML shell includes the ToC scaffolding:
 
 After the scripted tests pass, open the server against one of the real specs in `docs/superpowers/specs/` and confirm:
 
-- Sidebar renders the full h1–h4 outline of the document.
+- Sidebar renders the full h1–h3 outline of the document.
 - Active-section highlight tracks scrolling and updates as the top-of-viewport heading changes.
 - Clicking an entry smooth-scrolls to that section.
 - Editing the markdown updates both the content and the ToC (live-reload rebuilds both).
