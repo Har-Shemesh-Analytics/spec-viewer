@@ -315,6 +315,7 @@ function buildHtml(filename) {
     html { scroll-behavior: smooth; }
 
     @media (min-width: 1200px) {
+      body { padding-left: calc(240px + 1.5rem); }
       #toc {
         position: fixed;
         top: 0;
