@@ -197,10 +197,10 @@ function buildHtml(filename) {
       margin-bottom: 0.75rem;
       line-height: 1.3;
     }
-    #content h1 { font-size: 1.85rem; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
-    #content h2 { font-size: 1.4rem; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
-    #content h3 { font-size: 1.15rem; font-weight: 600; }
-    #content h4 { font-size: 1rem; font-weight: 600; }
+    #content h1 { font-size: 1.85em; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    #content h2 { font-size: 1.4em; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    #content h3 { font-size: 1.15em; font-weight: 600; }
+    #content h4 { font-size: 1em; font-weight: 600; }
     #content p { margin-bottom: 1.1rem; }
     #content ul, #content ol { margin-bottom: 1.1rem; padding-left: 2rem; }
     #content li { margin-bottom: 0.4rem; }
