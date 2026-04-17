@@ -364,6 +364,8 @@ function buildHtml(filename) {
   </div>
   <script>
     ${SLUG_SOURCE}
+    var tocObserver = null;
+    var tocItems = [];
     var HLJS_LIGHT = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
     var HLJS_DARK = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css';
 
@@ -408,7 +410,8 @@ function buildHtml(filename) {
         .then(function(r) { return r.text(); })
         .then(function(md) {
           document.getElementById('content').innerHTML = marked.parse(md);
-          buildToc();
+          var items = buildToc();
+          setupObserver(items);
         })
         .catch(console.error);
     }
@@ -445,6 +448,30 @@ function buildHtml(filename) {
         items.push({ heading: h, li: li });
       });
       return items;
+    }
+
+    function setupObserver(items) {
+      if (tocObserver) tocObserver.disconnect();
+      tocItems = items;
+      if (items.length === 0) return;
+      tocObserver = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          entry.target.__inView = entry.isIntersecting;
+        });
+        var active = null;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].heading.__inView) active = items[i];
+        }
+        if (!active) {
+          var scrollY = window.scrollY;
+          for (var j = 0; j < items.length; j++) {
+            if (items[j].heading.offsetTop <= scrollY + 100) active = items[j];
+          }
+        }
+        tocItems.forEach(function(it) { it.li.classList.remove('active'); });
+        if (active) active.li.classList.add('active');
+      }, { rootMargin: '0px 0px -70% 0px', threshold: 0 });
+      items.forEach(function(it) { tocObserver.observe(it.heading); });
     }
 
     loadContent();

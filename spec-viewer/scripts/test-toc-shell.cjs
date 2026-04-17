@@ -47,6 +47,9 @@ async function runTests() {
     assert(index.body.includes("querySelectorAll('#content h1, #content h2, #content h3')"),
            'buildToc must walk h1-h3');
 
+    assert(index.body.includes('IntersectionObserver'), 'shell must use IntersectionObserver');
+    assert(index.body.includes('0px 0px -70% 0px'), 'shell must bias observer toward top of viewport');
+
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');
 
