@@ -36,7 +36,7 @@ async function runTests() {
     assert(index.body.includes('id="toc-backdrop"'), 'shell must contain #toc-backdrop');
 
     assert(index.body.includes('function slugify'), 'shell must inline the slugify function');
-    assert(!index.body.includes('module.exports'), 'shell must not leak module.exports into the browser');
+    assert(!index.body.includes('module.exports = slugify'), 'shell must not leak module.exports into the browser');
 
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');

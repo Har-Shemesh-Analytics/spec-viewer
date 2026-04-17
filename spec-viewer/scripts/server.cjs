@@ -273,7 +273,7 @@ function buildHtml(filename) {
   </div>
   <script>
     ${SLUG_SOURCE}
-    var HLJS_LIGHT ='https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
+    var HLJS_LIGHT = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
     var HLJS_DARK = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css';
 
     function getPreferredTheme() {
