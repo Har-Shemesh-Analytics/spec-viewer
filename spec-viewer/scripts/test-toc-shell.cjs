@@ -1,0 +1,51 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const os = require('os');
+
+const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-display-test-'));
+const testFile = path.join(testDir, 'test.md');
+fs.writeFileSync(testFile, '# Hello');
+
+process.env.SPEC_DISPLAY_FILE = testFile;
+process.env.SPEC_DISPLAY_HOST = '127.0.0.1';
+process.env.SPEC_DISPLAY_PORT = '0';
+
+const { startServer } = require('./server.cjs');
+
+function fetch(port, urlPath) {
+  return new Promise((resolve, reject) => {
+    http.get(`http://127.0.0.1:${port}${urlPath}`, (res) => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => resolve({ status: res.statusCode, body: data }));
+    }).on('error', reject);
+  });
+}
+
+async function runTests() {
+  const server = await startServer();
+  const port = server.address().port;
+  try {
+    const index = await fetch(port, '/');
+    assert.strictEqual(index.status, 200);
+
+    assert(index.body.includes('<aside id="toc"'), 'shell must contain <aside id="toc">');
+    assert(index.body.includes('id="toc-toggle"'), 'shell must contain #toc-toggle button');
+    assert(index.body.includes('id="toc-backdrop"'), 'shell must contain #toc-backdrop');
+
+    assert(index.body.includes('function slugify'), 'shell must inline the slugify function');
+    assert(!index.body.includes('module.exports'), 'shell must not leak module.exports into the browser');
+
+    const content = await fetch(port, '/content');
+    assert.strictEqual(content.body, '# Hello');
+
+    console.log('All ToC shell tests passed');
+  } finally {
+    server.close();
+    fs.rmSync(testDir, { recursive: true });
+  }
+}
+
+runTests().catch(err => { console.error(err); process.exit(1); });

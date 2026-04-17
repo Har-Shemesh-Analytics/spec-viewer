@@ -4,6 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 
+const SLUG_SOURCE = fs.readFileSync(path.join(__dirname, 'slug.cjs'), 'utf8')
+  .replace(/^module\.exports\s*=.*$/m, '');
+
 const OPCODES = { TEXT: 0x01, CLOSE: 0x08, PING: 0x09, PONG: 0x0A };
 const WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
@@ -252,10 +255,16 @@ function buildHtml(filename) {
   </style>
 </head>
 <body>
+  <aside id="toc" aria-label="Table of contents">
+    <div class="toc-label">On this page</div>
+    <ul id="toc-list"></ul>
+  </aside>
+  <div id="toc-backdrop"></div>
   <div id="shell">
     <header>
       <h1>${displayName}</h1>
       <div class="header-controls">
+        <button id="toc-toggle" title="Toggle contents" aria-label="Toggle contents">☰</button>
         <button id="theme-toggle" title="Toggle theme" aria-label="Toggle theme"></button>
         <span id="status">live</span>
       </div>
@@ -263,7 +272,8 @@ function buildHtml(filename) {
     <div id="content"></div>
   </div>
   <script>
-    var HLJS_LIGHT = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
+    ${SLUG_SOURCE}
+    var HLJS_LIGHT ='https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
     var HLJS_DARK = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css';
 
     function getPreferredTheme() {
