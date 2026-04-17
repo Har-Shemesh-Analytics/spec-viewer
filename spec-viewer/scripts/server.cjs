@@ -474,6 +474,27 @@ function buildHtml(filename) {
       items.forEach(function(it) { tocObserver.observe(it.heading); });
     }
 
+    function closeDrawer() {
+      document.getElementById('toc').classList.remove('open');
+      document.getElementById('toc-backdrop').classList.remove('open');
+    }
+    function openDrawer() {
+      document.getElementById('toc').classList.add('open');
+      document.getElementById('toc-backdrop').classList.add('open');
+    }
+
+    document.getElementById('toc-toggle').addEventListener('click', function() {
+      var toc = document.getElementById('toc');
+      if (toc.classList.contains('open')) closeDrawer(); else openDrawer();
+    });
+    document.getElementById('toc-backdrop').addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeDrawer();
+    });
+    document.getElementById('toc-list').addEventListener('click', function(e) {
+      if (e.target.tagName === 'A') closeDrawer();
+    });
+
     loadContent();
 
     function connectWs() {

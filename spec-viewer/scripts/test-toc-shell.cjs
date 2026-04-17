@@ -50,6 +50,11 @@ async function runTests() {
     assert(index.body.includes('IntersectionObserver'), 'shell must use IntersectionObserver');
     assert(index.body.includes('0px 0px -70% 0px'), 'shell must bias observer toward top of viewport');
 
+    assert(index.body.includes("'Escape'") || index.body.includes('"Escape"'),
+           'shell must listen for Escape key to close drawer');
+    assert(index.body.includes("getElementById('toc-toggle')"),
+           'shell must wire the toggle button');
+
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');
 
