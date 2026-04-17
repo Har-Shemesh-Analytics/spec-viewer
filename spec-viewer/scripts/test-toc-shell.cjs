@@ -38,6 +38,11 @@ async function runTests() {
     assert(index.body.includes('function slugify'), 'shell must inline the slugify function');
     assert(!index.body.includes('module.exports = slugify'), 'shell must not leak module.exports into the browser');
 
+    assert(index.body.includes('@media (min-width: 1200px)'), 'shell must have wide-viewport media query');
+    assert(index.body.includes('@media (max-width: 1199px)'), 'shell must have narrow-viewport media query');
+    assert(index.body.includes('@media print'), 'shell must hide sidebar in print');
+    assert(index.body.includes('translateX(-100%)'), 'shell must slide drawer off-screen by default on narrow viewports');
+
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');
 

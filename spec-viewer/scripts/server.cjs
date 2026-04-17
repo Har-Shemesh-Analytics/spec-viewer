@@ -252,6 +252,96 @@ function buildHtml(filename) {
     #content a:hover { text-decoration: underline; }
     #content hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
     #content img { max-width: 100%; border-radius: 4px; }
+    #toc {
+      font-family: var(--body-font);
+      background: var(--bg);
+      color: var(--text-secondary);
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+      z-index: 2;
+    }
+    #toc .toc-label {
+      font-size: 0.55em;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 1.5rem 1.2rem 0.75rem;
+    }
+    #toc ul { list-style: none; padding: 0 0 2rem; margin: 0; }
+    #toc li { margin: 0; }
+    #toc a {
+      display: block;
+      padding: 0.15em 1.2rem;
+      font-size: 0.7em;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-left: 2px solid transparent;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    #toc a:hover { background: var(--code-bg); color: var(--text); }
+    #toc li.active > a {
+      color: var(--link);
+      border-left-color: var(--link);
+      font-weight: 600;
+    }
+    #toc li.toc-h1 > a { font-weight: 600; color: var(--text); padding-left: 1.2rem; }
+    #toc li.toc-h2 > a { padding-left: calc(1.2rem + 12px); }
+    #toc li.toc-h3 > a { padding-left: calc(1.2rem + 24px); color: var(--text-muted); }
+    #toc .toc-empty { padding: 0 1.2rem; font-size: 0.7em; color: var(--text-muted); font-style: italic; }
+
+    #toc-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 1;
+    }
+    #toc-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    #toc-toggle {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+      color: var(--toggle-text);
+      line-height: 1;
+    }
+    #toc-toggle:hover { color: var(--text); }
+
+    html { scroll-behavior: smooth; }
+
+    @media (min-width: 1200px) {
+      #toc {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 240px;
+        height: 100vh;
+      }
+      #toc-toggle { display: none; }
+      #toc-backdrop { display: none; }
+    }
+
+    @media (max-width: 1199px) {
+      #toc {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 260px;
+        height: 100vh;
+        transform: translateX(-100%);
+        transition: transform 0.2s;
+      }
+      #toc.open { transform: translateX(0); }
+    }
+
+    @media print {
+      #toc, #toc-toggle, #toc-backdrop { display: none; }
+    }
   </style>
 </head>
 <body>
