@@ -80,25 +80,38 @@ function buildHtml(filename) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${displayName}</title>
   <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"><\/script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"><\/script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
 
     :root {
       --bg: #fafaf9;
-      --text: #1c1917;
-      --text-secondary: #3c3836;
-      --text-muted: #6b6560;
-      --heading-font: Georgia, 'Times New Roman', serif;
-      --body-font: Georgia, 'Times New Roman', serif;
+      --text: #111827;
+      --text-secondary: #1f2937;
+      --text-muted: #4b5563;
+      --heading-font: 'Inter', system-ui, -apple-system, sans-serif;
+      --body-font: 'Inter', system-ui, -apple-system, sans-serif;
       --mono-font: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-      --border: #e7e5e4;
-      --code-bg: #f5f5f4;
-      --code-border: #d6d3d1;
-      --code-text: #57534e;
-      --blockquote-border: #d6d3d1;
-      --blockquote-text: #57534e;
+      --border: #e5e7eb;
+      --code-bg: #f3f4f6;
+      --code-border: #d1d5db;
+      --code-text: #374151;
+      --blockquote-border: #d1d5db;
+      --blockquote-text: #4b5563;
       --link: #b45309;
       --status-bg: #ecfdf5;
       --status-text: #059669;
@@ -106,9 +119,11 @@ function buildHtml(filename) {
       --status-disconnected-bg: #fef2f2;
       --status-disconnected-text: #dc2626;
       --status-disconnected-border: #fecaca;
-      --table-header-bg: #f5f5f4;
+      --table-header-bg: #f3f4f6;
       --table-stripe-bg: #fafaf9;
-      --toggle-text: #78716c;
+      --toggle-text: #6b7280;
+      --toc-active-bg: #f3f4f6;
+      --toc-accent: #2563eb;
     }
 
     [data-theme="dark"] {
@@ -116,8 +131,8 @@ function buildHtml(filename) {
       --text: #f8fafc;
       --text-secondary: #e2e8f0;
       --text-muted: #94a3b8;
-      --heading-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-      --body-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      --heading-font: 'Inter', system-ui, -apple-system, sans-serif;
+      --body-font: 'Inter', system-ui, -apple-system, sans-serif;
       --border: #334155;
       --code-bg: #1e293b;
       --code-border: #334155;
@@ -134,12 +149,14 @@ function buildHtml(filename) {
       --table-header-bg: #1e293b;
       --table-stripe-bg: rgba(30,41,59,0.5);
       --toggle-text: #64748b;
+      --toc-active-bg: rgba(56,189,248,0.12);
+      --toc-accent: #38bdf8;
     }
 
     body {
       font-family: var(--body-font);
-      font-size: 24px;
-      line-height: 1.8;
+      font-size: 20px;
+      line-height: 1.7;
       color: var(--text-secondary);
       background: var(--bg);
       padding: 2.5rem 1.5rem;
@@ -200,8 +217,8 @@ function buildHtml(filename) {
       margin-bottom: 0.75rem;
       line-height: 1.3;
     }
-    #content h1 { font-size: 1.85em; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
-    #content h2 { font-size: 1.4em; font-weight: 400; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    #content h1 { font-size: 1.85em; font-weight: 700; letter-spacing: -0.01em; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    #content h2 { font-size: 1.4em; font-weight: 700; letter-spacing: -0.01em; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
     #content h3 { font-size: 1.15em; font-weight: 600; }
     #content h4 { font-size: 1em; font-weight: 600; }
     #content p { margin-bottom: 1.1rem; }
@@ -253,42 +270,63 @@ function buildHtml(filename) {
     #content hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
     #content img { max-width: 100%; border-radius: 4px; }
     #toc {
-      font-family: var(--body-font);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background: var(--bg);
-      color: var(--text-secondary);
+      color: var(--text-muted);
       overflow-y: auto;
       border-right: 1px solid var(--border);
       z-index: 2;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
     }
+    #toc::-webkit-scrollbar { width: 6px; }
+    #toc::-webkit-scrollbar-track { background: transparent; }
+    #toc::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+    #toc::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
     #toc .toc-label {
-      font-size: 0.55em;
+      font-size: 0.7em;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--text-muted);
-      padding: 1.5rem 1.2rem 0.75rem;
+      padding: 1.5rem 1rem 0.75rem;
     }
     #toc ul { list-style: none; padding: 0 0 2rem; margin: 0; }
     #toc li { margin: 0; }
     #toc a {
       display: block;
-      padding: 0.15em 1.2rem;
-      font-size: 0.7em;
-      line-height: 1.5;
-      color: var(--text-secondary);
+      padding: 0.5rem 1rem;
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      color: var(--text-muted);
       text-decoration: none;
-      border-left: 2px solid transparent;
+      border-left: 3px solid transparent;
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
     #toc a:hover { background: var(--code-bg); color: var(--text); }
-    #toc li.active > a {
-      color: var(--link);
-      border-left-color: var(--link);
-      font-weight: 600;
+    #toc li.toc-h1 {
+      border-top: 1px solid var(--border);
+      margin-top: 1rem;
+      padding-top: 0.5rem;
+      margin-bottom: 0.5rem;
     }
-    #toc li.toc-h1 > a { font-weight: 600; color: var(--text); padding-left: 1.2rem; }
-    #toc li.toc-h2 > a { padding-left: calc(1.2rem + 12px); }
-    #toc li.toc-h3 > a { padding-left: calc(1.2rem + 24px); color: var(--text-muted); }
-    #toc .toc-empty { padding: 0 1.2rem; font-size: 0.7em; color: var(--text-muted); font-style: italic; }
+    #toc li.toc-h1 > a { font-weight: 600; color: var(--text); padding-left: 1rem; }
+    #toc li.toc-h2 > a { font-weight: 400; color: var(--text-muted); padding-left: calc(1rem + 12px); }
+    #toc li.toc-h3 > a { font-weight: 400; color: var(--text-muted); padding-left: calc(1rem + 24px); }
+    #toc > ul > li:first-child { margin-top: 0; border-top: none; padding-top: 0; }
+    #toc li.active > a,
+    #toc li.active.toc-h1 > a,
+    #toc li.active.toc-h2 > a,
+    #toc li.active.toc-h3 > a {
+      color: var(--toc-accent);
+      border-left-color: var(--toc-accent);
+      background: var(--toc-active-bg);
+      font-weight: 700;
+    }
+    #toc .toc-num { opacity: 0.5; margin-right: 8px; }
+    #toc .toc-empty { padding: 0 1rem; font-size: 0.85em; color: var(--text-muted); font-style: italic; }
 
     #toc-backdrop {
       position: fixed;
@@ -315,12 +353,12 @@ function buildHtml(filename) {
     html { scroll-behavior: smooth; }
 
     @media (min-width: 1200px) {
-      body { padding-left: calc(240px + 1.5rem); }
+      body { padding-left: calc(360px + 3rem); }
       #toc {
         position: fixed;
         top: 0;
         left: 0;
-        width: 240px;
+        width: 360px;
         height: 100vh;
       }
       #toc-toggle { display: none; }
@@ -332,7 +370,7 @@ function buildHtml(filename) {
         position: fixed;
         top: 0;
         left: 0;
-        width: 260px;
+        width: 340px;
         height: 100vh;
         transform: translateX(-100%);
         transition: transform 0.2s;
@@ -442,7 +480,16 @@ function buildHtml(filename) {
         li.dataset.slug = slug;
         var a = document.createElement('a');
         a.href = '#' + slug;
-        a.textContent = text;
+        var numMatch = text.match(/^(\d+(?:\.\d+)*\.?)\s+(.+)$/);
+        if (numMatch) {
+          var numSpan = document.createElement('span');
+          numSpan.className = 'toc-num';
+          numSpan.textContent = numMatch[1];
+          a.appendChild(numSpan);
+          a.appendChild(document.createTextNode(numMatch[2]));
+        } else {
+          a.textContent = text;
+        }
         li.appendChild(a);
         list.appendChild(li);
         items.push({ heading: h, li: li });
@@ -450,9 +497,25 @@ function buildHtml(filename) {
       return items;
     }
 
+    var lastActiveLi = null;
+
+    function scrollTocToActive(li) {
+      var toc = document.getElementById('toc');
+      if (!toc) return;
+      var liRect = li.getBoundingClientRect();
+      var tocRect = toc.getBoundingClientRect();
+      var margin = 48;
+      if (liRect.top < tocRect.top + margin) {
+        toc.scrollTop += liRect.top - tocRect.top - margin;
+      } else if (liRect.bottom > tocRect.bottom - margin) {
+        toc.scrollTop += liRect.bottom - tocRect.bottom + margin;
+      }
+    }
+
     function setupObserver(items) {
       if (tocObserver) tocObserver.disconnect();
       tocItems = items;
+      lastActiveLi = null;
       if (items.length === 0) return;
       tocObserver = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
@@ -469,7 +532,13 @@ function buildHtml(filename) {
           }
         }
         tocItems.forEach(function(it) { it.li.classList.remove('active'); });
-        if (active) active.li.classList.add('active');
+        if (active) {
+          active.li.classList.add('active');
+          if (active.li !== lastActiveLi) {
+            scrollTocToActive(active.li);
+            lastActiveLi = active.li;
+          }
+        }
       }, { rootMargin: '0px 0px -70% 0px', threshold: 0 });
       items.forEach(function(it) { tocObserver.observe(it.heading); });
     }
