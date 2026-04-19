@@ -273,7 +273,7 @@ function buildHtml(filename) {
     .edit-icon {
       position: absolute;
       top: 0;
-      right: -2.25rem;
+      right: -1.75rem;
       width: 1.75rem;
       height: 1.75rem;
       border: 1px solid var(--border);
@@ -283,13 +283,17 @@ function buildHtml(filename) {
       font-size: 0.95rem;
       line-height: 1;
       cursor: pointer;
-      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.12s;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 0;
     }
-    .block:hover > .edit-icon { visibility: visible; }
+    .block:hover > .edit-icon,
+    .edit-icon:hover {
+      opacity: 1;
+    }
     .edit-icon:hover { color: var(--text); border-color: var(--text); }
     .block.editing > .edit-icon { display: none; }
     @media (max-width: 1080px) {
