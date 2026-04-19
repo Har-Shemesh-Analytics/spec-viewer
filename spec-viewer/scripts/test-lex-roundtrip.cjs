@@ -21,23 +21,16 @@ function fetchFollowingRedirects(url, maxRedirects = 5) {
         if (res.statusCode !== 200) {
           return reject(new Error('CDN returned ' + res.statusCode));
         }
-        let data = '';
-        res.on('data', (c) => data += c);
-        res.on('end', () => resolve(data));
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
       }).on('error', reject);
     }
     go(url, maxRedirects);
   });
 }
 
-async function loadMarked() {
-  let src;
-  if (fs.existsSync(cachePath)) {
-    src = fs.readFileSync(cachePath, 'utf8');
-  } else {
-    src = await fetchFollowingRedirects(MARKED_URL);
-    fs.writeFileSync(cachePath, src);
-  }
+function tryEvalMarked(src) {
   const ctx = { console };
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
@@ -45,6 +38,42 @@ async function loadMarked() {
     throw new Error('marked.lexer not available after evaluating CDN bundle');
   }
   return ctx.marked;
+}
+
+async function loadMarked() {
+  if (fs.existsSync(cachePath)) {
+    try {
+      return tryEvalMarked(fs.readFileSync(cachePath, 'utf8'));
+    } catch (err) {
+      // Corrupt or stale cache — drop it and re-download.
+      console.warn('[test-lex-roundtrip] cache unusable (' + err.message + '), re-fetching');
+      try { fs.unlinkSync(cachePath); } catch (_) {}
+    }
+  }
+  const src = await fetchFollowingRedirects(MARKED_URL);
+  fs.writeFileSync(cachePath, src);
+  return tryEvalMarked(src);
+}
+
+function describeDrift(file, src, tokens) {
+  let offset = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const raw = tokens[i].raw;
+    const slice = src.slice(offset, offset + raw.length);
+    if (raw !== slice) {
+      const snippet = (s) => JSON.stringify(s.slice(0, 60) + (s.length > 60 ? '…' : ''));
+      return (
+        'roundtrip drift in ' + file + ' at token[' + i + '] (type=' + tokens[i].type + ', offset=' + offset + ')\n' +
+        '  token.raw = ' + snippet(raw) + '\n' +
+        '  source    = ' + snippet(slice)
+      );
+    }
+    offset += raw.length;
+  }
+  if (offset !== src.length) {
+    return 'roundtrip drift in ' + file + ': tokens consumed ' + offset + ' of ' + src.length + ' bytes (trailing ' + (src.length - offset) + ' bytes missing)';
+  }
+  return 'roundtrip drift in ' + file + ' (no single token mismatched; joined string differs at an unknown offset)';
 }
 
 async function runTests() {
@@ -58,10 +87,12 @@ async function runTests() {
     const src = fs.readFileSync(full, 'utf8');
     const tokens = marked.lexer(src);
     const joined = tokens.map((t) => t.raw).join('');
-    assert.strictEqual(joined, src, 'roundtrip drift in ' + file);
+    if (joined !== src) {
+      throw new Error(describeDrift(file, src, tokens));
+    }
   }
 
   console.log('All lex roundtrip tests passed (' + specs.length + ' specs)');
 }
 
-runTests().catch((err) => { console.error(err); process.exit(1); });
+runTests().catch((err) => { console.error(err.message); process.exit(1); });
