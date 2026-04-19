@@ -44,6 +44,7 @@ async function runTests() {
     const newSource = '# Updated\n\nA new paragraph with utf-8: café 日本語.\n';
     const ok = await request('PUT', '/content', newSource, port);
     assert.strictEqual(ok.status, 200);
+    assert.strictEqual(ok.body, '{"status":"ok"}');
     assert.strictEqual(fs.readFileSync(testFile, 'utf8'), newSource);
 
     // Empty body -> 400
