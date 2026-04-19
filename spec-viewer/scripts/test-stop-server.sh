@@ -23,7 +23,7 @@ fi
 # Test: start then stop
 TMPDIR=$(mktemp -d)
 echo "# Test" > "$TMPDIR/test.md"
-start_output=$("$SCRIPT_DIR/start-server.sh" "$TMPDIR/test.md")
+start_output=$(SPEC_DISPLAY_NO_OPEN=1 "$SCRIPT_DIR/start-server.sh" "$TMPDIR/test.md")
 port=$(echo "$start_output" | grep -o '"port":[0-9]*' | grep -o '[0-9]*')
 
 output=$("$SCRIPT_DIR/stop-server.sh" "$port")
