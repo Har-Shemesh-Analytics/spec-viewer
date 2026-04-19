@@ -798,7 +798,7 @@ function startServer() {
         ? parseInt(process.env.SPEC_DISPLAY_OWNER_PID, 10)
         : null;
 
-      const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+      const IDLE_TIMEOUT_MS = 48 * 60 * 60 * 1000;
 
       const interval = setInterval(() => {
         if (ownerPid) {
