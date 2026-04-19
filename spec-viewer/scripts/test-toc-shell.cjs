@@ -56,6 +56,10 @@ async function runTests() {
     assert(index.body.includes("getElementById('toc-toggle')"),
            'shell must wire the toggle button');
 
+    assert(index.body.includes('data-block-index'), 'served HTML should declare data-block-index');
+    assert(index.body.includes('renderBlocks'), 'served HTML should define renderBlocks');
+    assert(index.body.includes('createContextualFragment'), 'served HTML should use createContextualFragment for HTML insertion');
+
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');
 

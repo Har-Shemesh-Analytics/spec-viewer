@@ -269,6 +269,7 @@ function buildHtml(filename) {
     #content a:hover { text-decoration: underline; }
     #content hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
     #content img { max-width: 100%; border-radius: 4px; }
+    .block { position: relative; }
     #toc {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background: var(--bg);
@@ -407,6 +408,14 @@ function buildHtml(filename) {
     var HLJS_LIGHT = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
     var HLJS_DARK = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css';
 
+    function setHtml(el, html) {
+      while (el.firstChild) el.removeChild(el.firstChild);
+      if (!html) return;
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      el.appendChild(range.createContextualFragment(html));
+    }
+
     function getPreferredTheme() {
       var saved = localStorage.getItem('spec-display-theme');
       if (saved) return saved;
@@ -443,11 +452,34 @@ function buildHtml(filename) {
       }
     });
 
+    var tokens = [];
+
+    function renderBlocks(source) {
+      tokens = marked.lexer(source);
+
+      // Runtime guardrail: the whole-file PUT model depends on .raw roundtripping.
+      var joined = tokens.map(function (t) { return t.raw; }).join('');
+      if (joined !== source) {
+        console.warn('[spec-viewer] marked.lexer .raw roundtrip drifted — edits may corrupt the file.');
+      }
+
+      var container = document.getElementById('content');
+      while (container.firstChild) container.removeChild(container.firstChild);
+
+      for (var i = 0; i < tokens.length; i++) {
+        var wrapper = document.createElement('div');
+        wrapper.className = 'block';
+        wrapper.setAttribute('data-block-index', String(i));
+        setHtml(wrapper, marked.parser([tokens[i]]));
+        container.appendChild(wrapper);
+      }
+    }
+
     function loadContent() {
       fetch('/content')
-        .then(function(r) { return r.text(); })
-        .then(function(md) {
-          document.getElementById('content').innerHTML = marked.parse(md);
+        .then(function (r) { return r.text(); })
+        .then(function (md) {
+          renderBlocks(md);
           var items = buildToc();
           setupObserver(items);
         })
