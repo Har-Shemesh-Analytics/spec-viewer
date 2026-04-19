@@ -602,8 +602,49 @@ function buildHtml(filename) {
       wrapper.insertAdjacentHTML('beforeend', '<button type="button" class="edit-icon" aria-label="Edit block">\u270E<\/button>');
     }
 
-    // commitEdit is implemented in Task 7. Stub for now so Save doesn't throw.
-    function commitEdit(i) { cancelEdit(i); }
+    function commitEdit(i) {
+      var wrapper = document.querySelector('.block[data-block-index="' + i + '"]');
+      if (!wrapper) return;
+      var textarea = wrapper.querySelector('.block-editor textarea');
+      var errorEl = wrapper.querySelector('.block-editor-error');
+      if (!textarea) return;
+
+      var newRaw = textarea.value;
+      if (newRaw === tokens[i].raw) {
+        cancelEdit(i);
+        return;
+      }
+
+      var savedRaw = tokens[i].raw;
+      tokens[i].raw = newRaw;
+      var newSource = tokens.map(function (t) { return t.raw; }).join('');
+
+      var scrollY = window.scrollY;
+
+      fetch('/content', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        body: newSource
+      }).then(function (r) {
+        if (!r.ok) {
+          return r.text().then(function (msg) { throw new Error(msg || ('HTTP ' + r.status)); });
+        }
+        return r.text();
+      }).then(function () {
+        renderBlocks(newSource);
+        var items = buildToc();
+        setupObserver(items);
+        window.scrollTo(0, scrollY);
+      }).catch(function (err) {
+        tokens[i].raw = savedRaw;
+        if (errorEl) {
+          errorEl.hidden = false;
+          errorEl.textContent = 'Save failed: ' + (err.message || err);
+        } else {
+          console.error('Save failed:', err);
+        }
+      });
+    }
 
     function loadContent() {
       fetch('/content')
@@ -737,6 +778,17 @@ function buildHtml(filename) {
       if (!wrapper) return;
       var i = parseInt(wrapper.getAttribute('data-block-index'), 10);
       if (!isNaN(i)) enterEdit(i);
+    });
+
+    document.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      var openEditors = document.querySelectorAll('.block.editing');
+      for (var k = 0; k < openEditors.length; k++) {
+        var wrapper = openEditors[k];
+        if (wrapper.contains(e.target)) continue;
+        var i = parseInt(wrapper.getAttribute('data-block-index'), 10);
+        if (!isNaN(i)) commitEdit(i);
+      }
     });
 
     document.addEventListener('keydown', function (e) {

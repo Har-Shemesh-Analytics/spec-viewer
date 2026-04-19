@@ -69,6 +69,9 @@ async function runTests() {
     assert(index.body.includes('block-editor'), 'served HTML should have .block-editor CSS class');
     assert(index.body.includes('block-editor-error'), 'editor should reserve a hidden error span for save failures');
 
+    assert(/fetch\(['"]\/content['"],\s*\{\s*method:\s*['"]PUT['"]/.test(index.body),
+           'served HTML should PUT to /content from commitEdit');
+
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');
 
