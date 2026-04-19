@@ -67,6 +67,7 @@ async function runTests() {
     assert(index.body.includes('function enterEdit'), 'served HTML should define enterEdit');
     assert(index.body.includes('function cancelEdit'), 'served HTML should define cancelEdit');
     assert(index.body.includes('block-editor'), 'served HTML should have .block-editor CSS class');
+    assert(index.body.includes('block-editor-error'), 'editor should reserve a hidden error span for save failures');
 
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');
