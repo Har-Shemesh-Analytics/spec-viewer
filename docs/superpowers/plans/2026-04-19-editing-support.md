@@ -224,6 +224,7 @@ fs.writeFileSync(testFile, '# Original\n');
 process.env.SPEC_DISPLAY_FILE = testFile;
 process.env.SPEC_DISPLAY_HOST = '127.0.0.1';
 process.env.SPEC_DISPLAY_PORT = '0';
+process.env.SPEC_DISPLAY_NO_OPEN = '1';
 
 const { startServer, OPCODES } = require('./server.cjs');
 
@@ -1134,23 +1135,12 @@ git commit -m "docs: document inline block editing"
 
 ## Final Verification
 
-Before declaring the branch ready for review/merge, run every test in sequence:
+Before declaring the branch ready for review/merge, run the full suite via the runner script:
 
 ```bash
-node spec-viewer/scripts/test-slug.cjs
-node spec-viewer/scripts/test-websocket.cjs
-node spec-viewer/scripts/test-server.cjs
-node spec-viewer/scripts/test-toc-shell.cjs
-node spec-viewer/scripts/test-file-watch.cjs
-node spec-viewer/scripts/test-lifecycle.cjs
-node spec-viewer/scripts/test-browser-open.cjs
-node spec-viewer/scripts/test-content-write.cjs
-node spec-viewer/scripts/test-self-write-suppression.cjs
-node spec-viewer/scripts/test-lex-roundtrip.cjs
-bash spec-viewer/scripts/test-start-server.sh
-bash spec-viewer/scripts/test-stop-server.sh
+bash spec-viewer/scripts/run-all-tests.sh
 ```
 
-Every script must print its success line and exit 0. If any fail, that's a blocker — diagnose root cause before declaring done.
+Every test must print PASS and the runner must exit 0. If any fail, that's a blocker — diagnose root cause before declaring done.
 
 Then re-run the full manual smoke test from Task 7 Step 6 on a real spec.

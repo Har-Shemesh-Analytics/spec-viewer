@@ -269,6 +269,69 @@ function buildHtml(filename) {
     #content a:hover { text-decoration: underline; }
     #content hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
     #content img { max-width: 100%; border-radius: 4px; }
+    .block { position: relative; }
+    .edit-icon {
+      position: absolute;
+      top: 0;
+      right: -1.75rem;
+      width: 1.75rem;
+      height: 1.75rem;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+      color: var(--text-muted);
+      border-radius: 4px;
+      font-size: 0.95rem;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.12s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .block:hover > .edit-icon,
+    .edit-icon:hover {
+      opacity: 1;
+    }
+    .edit-icon:hover { color: var(--text); border-color: var(--text); }
+    .block.editing > .edit-icon { display: none; }
+    @media (max-width: 1080px) {
+      .block { padding-right: 2.5rem; }
+      .edit-icon { right: 0.25rem; top: 0.25rem; }
+    }
+    .block-editor {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin: 0.5rem 0;
+    }
+    .block-editor textarea {
+      width: 100%;
+      min-height: 4em;
+      padding: 0.6rem 0.75rem;
+      font-family: var(--mono-font);
+      font-size: 0.95em;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--code-bg);
+      color: var(--text);
+      resize: vertical;
+    }
+    .block-editor textarea:focus { outline: 2px solid var(--toc-accent); outline-offset: -1px; }
+    .block-editor-actions { display: flex; gap: 0.5rem; align-items: center; }
+    .block-editor-actions button {
+      padding: 0.35rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--code-bg);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+    }
+    .block-editor-actions button.save { background: var(--toc-accent); color: var(--bg); border-color: transparent; }
+    .block-editor-error { color: #c0392b; font-size: 0.9em; flex: 1; }
     #toc {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background: var(--bg);
@@ -407,6 +470,14 @@ function buildHtml(filename) {
     var HLJS_LIGHT = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
     var HLJS_DARK = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css';
 
+    function setHtml(el, html) {
+      while (el.firstChild) el.removeChild(el.firstChild);
+      if (!html) return;
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      el.appendChild(range.createContextualFragment(html));
+    }
+
     function getPreferredTheme() {
       var saved = localStorage.getItem('spec-display-theme');
       if (saved) return saved;
@@ -443,11 +514,161 @@ function buildHtml(filename) {
       }
     });
 
+    var tokens = [];
+
+    function buildEditIcon() {
+      var icon = document.createElement('button');
+      icon.type = 'button';
+      icon.className = 'edit-icon';
+      icon.setAttribute('aria-label', 'Edit block');
+      icon.textContent = '\u270E';
+      return icon;
+    }
+
+    function renderBlocks(source) {
+      tokens = marked.lexer(source);
+
+      // Runtime guardrail: the whole-file PUT model depends on .raw roundtripping.
+      var joined = tokens.map(function (t) { return t.raw; }).join('');
+      if (joined !== source) {
+        console.warn('[spec-viewer] marked.lexer .raw roundtrip drifted — edits may corrupt the file.');
+      }
+
+      var container = document.getElementById('content');
+      while (container.firstChild) container.removeChild(container.firstChild);
+
+      for (var i = 0; i < tokens.length; i++) {
+        var wrapper = document.createElement('div');
+        wrapper.className = 'block';
+        wrapper.setAttribute('data-block-index', String(i));
+        setHtml(wrapper, marked.parser([tokens[i]]));
+
+        wrapper.appendChild(buildEditIcon());
+
+        container.appendChild(wrapper);
+      }
+    }
+
+    function autosize(textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = textarea.scrollHeight + 'px';
+    }
+
+    function enterEdit(i) {
+      var wrapper = document.querySelector('.block[data-block-index="' + i + '"]');
+      if (!wrapper || wrapper.classList.contains('editing')) return;
+      wrapper.classList.add('editing');
+
+      while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
+
+      var editor = document.createElement('div');
+      editor.className = 'block-editor';
+
+      var textarea = document.createElement('textarea');
+      textarea.value = tokens[i].raw;
+      textarea.addEventListener('input', function () { autosize(textarea); });
+
+      var actions = document.createElement('div');
+      actions.className = 'block-editor-actions';
+
+      var save = document.createElement('button');
+      save.type = 'button';
+      save.className = 'save';
+      save.textContent = 'Save';
+      save.addEventListener('click', function () { commitEdit(i); });
+
+      var cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'cancel';
+      cancel.textContent = 'Cancel';
+      cancel.addEventListener('click', function () { cancelEdit(i); });
+
+      var error = document.createElement('span');
+      error.className = 'block-editor-error';
+      error.hidden = true;
+
+      actions.appendChild(save);
+      actions.appendChild(cancel);
+      actions.appendChild(error);
+
+      editor.appendChild(textarea);
+      editor.appendChild(actions);
+      wrapper.appendChild(editor);
+
+      textarea.focus();
+      autosize(textarea);
+
+      textarea.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          commitEdit(i);
+        }
+      });
+    }
+
+    function cancelEdit(i) {
+      var wrapper = document.querySelector('.block[data-block-index="' + i + '"]');
+      if (!wrapper) return;
+      wrapper.classList.remove('editing');
+      setHtml(wrapper, marked.parser([tokens[i]]));
+      wrapper.appendChild(buildEditIcon());
+    }
+
+    function commitEdit(i) {
+      var wrapper = document.querySelector('.block[data-block-index="' + i + '"]');
+      if (!wrapper) return;
+      var textarea = wrapper.querySelector('.block-editor textarea');
+      var errorEl = wrapper.querySelector('.block-editor-error');
+      if (!textarea) return;
+
+      var newRaw = textarea.value;
+      if (newRaw === tokens[i].raw) {
+        cancelEdit(i);
+        return;
+      }
+
+      var savedRaw = tokens[i].raw;
+      tokens[i].raw = newRaw;
+      var newSource = tokens.map(function (t) { return t.raw; }).join('');
+
+      var scrollY = window.scrollY;
+
+      fetch('/content', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        body: newSource
+      }).then(function (r) {
+        if (!r.ok) {
+          return r.text().then(function (msg) { throw new Error(msg || ('HTTP ' + r.status)); });
+        }
+        return r.text();
+      }).then(function () {
+        // Save succeeded. Re-render failures must not roll back tokens[i].raw —
+        // the file on disk has newRaw, so the in-memory state has to match.
+        try {
+          renderBlocks(newSource);
+          var items = buildToc();
+          setupObserver(items);
+          window.scrollTo(0, scrollY);
+        } catch (renderErr) {
+          console.error('Save succeeded but re-render failed:', renderErr);
+        }
+      }).catch(function (err) {
+        tokens[i].raw = savedRaw;
+        if (errorEl) {
+          errorEl.hidden = false;
+          errorEl.textContent = 'Save failed: ' + (err.message || err);
+        } else {
+          console.error('Save failed:', err);
+        }
+      });
+    }
+
     function loadContent() {
       fetch('/content')
-        .then(function(r) { return r.text(); })
-        .then(function(md) {
-          document.getElementById('content').innerHTML = marked.parse(md);
+        .then(function (r) { return r.text(); })
+        .then(function (md) {
+          renderBlocks(md);
           var items = buildToc();
           setupObserver(items);
         })
@@ -568,6 +789,36 @@ function buildHtml(filename) {
 
     loadContent();
 
+    document.getElementById('content').addEventListener('click', function (e) {
+      var icon = e.target.closest('.edit-icon');
+      if (!icon) return;
+      var wrapper = icon.closest('.block');
+      if (!wrapper) return;
+      var i = parseInt(wrapper.getAttribute('data-block-index'), 10);
+      if (!isNaN(i)) enterEdit(i);
+    });
+
+    document.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      var openEditors = document.querySelectorAll('.block.editing');
+      for (var k = 0; k < openEditors.length; k++) {
+        var wrapper = openEditors[k];
+        if (wrapper.contains(e.target)) continue;
+        var i = parseInt(wrapper.getAttribute('data-block-index'), 10);
+        if (!isNaN(i)) commitEdit(i);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var openEditor = document.querySelector('.block.editing');
+      if (!openEditor) return;
+      e.stopPropagation();
+      e.preventDefault();
+      var i = parseInt(openEditor.getAttribute('data-block-index'), 10);
+      if (!isNaN(i)) cancelEdit(i);
+    }, { capture: true });
+
     function connectWs() {
       var ws = new WebSocket('ws://' + location.host);
       var statusEl = document.getElementById('status');
@@ -606,12 +857,14 @@ function startServer() {
 
     const clients = new Set();
     let lastActivity = Date.now();
+    let suppressWatchUntil = 0;
 
     function touchActivity() {
       lastActivity = Date.now();
     }
 
     function broadcast(msg) {
+      if (Date.now() < suppressWatchUntil) return;
       const payload = Buffer.from(JSON.stringify(msg));
       const frame = encodeFrame(OPCODES.TEXT, payload);
       for (const socket of clients) {
@@ -624,10 +877,12 @@ function startServer() {
     const watchDir = path.dirname(file);
     const watchBase = path.basename(file);
     let debounceTimer = null;
+    let activeWatcher = null;
+    let activePollTimer = null;
 
     function startWatcher() {
       try {
-        const watcher = fs.watch(watchDir, (eventType, filename) => {
+        activeWatcher = fs.watch(watchDir, (eventType, filename) => {
           if (filename !== watchBase) return;
           clearTimeout(debounceTimer);
           debounceTimer = setTimeout(() => {
@@ -636,18 +891,25 @@ function startServer() {
             });
           }, 200);
         });
-        watcher.on('error', () => pollUntilExists());
+        activeWatcher.on('error', () => pollUntilExists());
       } catch (_) {
         pollUntilExists();
       }
     }
 
     function pollUntilExists() {
-      const timer = setInterval(() => {
+      activePollTimer = setInterval(() => {
         fs.access(file, fs.constants.F_OK, (err) => {
-          if (!err) { clearInterval(timer); startWatcher(); }
+          if (!err) { clearInterval(activePollTimer); activePollTimer = null; startWatcher(); }
         });
       }, 500);
+    }
+
+    function stopWatching() {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+      if (activeWatcher) { try { activeWatcher.close(); } catch (_) {} activeWatcher = null; }
+      if (activePollTimer) { clearInterval(activePollTimer); activePollTimer = null; }
     }
 
     startWatcher();
@@ -658,7 +920,7 @@ function startServer() {
         const html = buildHtml(file);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(html);
-      } else if (req.url === '/content') {
+      } else if (req.url === '/content' && req.method === 'GET') {
         try {
           const content = fs.readFileSync(file, 'utf8');
           res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -667,6 +929,47 @@ function startServer() {
           res.writeHead(500);
           res.end('Error reading file');
         }
+      } else if (req.url === '/content' && req.method === 'PUT') {
+        const declared = parseInt(req.headers['content-length'] || '0', 10);
+        const MAX_BODY = 5 * 1024 * 1024;
+        if (!declared || declared > MAX_BODY) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ status: 'error', message: 'Body must be between 1 byte and 5 MB' }));
+          req.resume();
+          return;
+        }
+        const chunks = [];
+        let received = 0;
+        req.on('data', (chunk) => {
+          received += chunk.length;
+          if (received > MAX_BODY) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'error', message: 'Body exceeded 5 MB' }));
+            req.destroy();
+            return;
+          }
+          chunks.push(chunk);
+        });
+        req.on('end', () => {
+          if (res.writableEnded) return;
+          const body = Buffer.concat(chunks).toString('utf8');
+          if (body.length === 0) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'error', message: 'Body must not be empty' }));
+            return;
+          }
+          try {
+            suppressWatchUntil = Date.now() + 1500;
+            const tmp = file + '.tmp';
+            fs.writeFileSync(tmp, body, 'utf8');
+            fs.renameSync(tmp, file);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'ok' }));
+          } catch (err) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'error', message: String(err.message || err) }));
+          }
+        });
       } else {
         res.writeHead(404);
         res.end('Not found');
@@ -715,6 +1018,16 @@ function startServer() {
 
       fs.writeFileSync(pidFile, String(process.pid));
 
+      const originalClose = server.close.bind(server);
+      server.close = (cb) => {
+        stopWatching();
+        for (const socket of clients) {
+          try { socket.destroy(); } catch (_) {}
+        }
+        clients.clear();
+        return originalClose(cb);
+      };
+
       server.on('close', () => {
         try { fs.unlinkSync(pidFile); } catch (_) {}
       });
@@ -729,15 +1042,17 @@ function startServer() {
         file,
       }));
 
-      execFile(getOpenCommand(), [url], (err) => {
-        if (err) console.error('Failed to open browser:', err.message);
-      });
+      if (process.env.SPEC_DISPLAY_NO_OPEN !== '1') {
+        execFile(getOpenCommand(), [url], (err) => {
+          if (err) console.error('Failed to open browser:', err.message);
+        });
+      }
 
       const ownerPid = process.env.SPEC_DISPLAY_OWNER_PID
         ? parseInt(process.env.SPEC_DISPLAY_OWNER_PID, 10)
         : null;
 
-      const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+      const IDLE_TIMEOUT_MS = 48 * 60 * 60 * 1000;
 
       const interval = setInterval(() => {
         if (ownerPid) {

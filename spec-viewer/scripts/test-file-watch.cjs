@@ -13,6 +13,7 @@ fs.writeFileSync(testFile, '# Original');
 process.env.SPEC_DISPLAY_FILE = testFile;
 process.env.SPEC_DISPLAY_HOST = '127.0.0.1';
 process.env.SPEC_DISPLAY_PORT = '0';
+process.env.SPEC_DISPLAY_NO_OPEN = '1';
 
 const { startServer, OPCODES } = require('./server.cjs');
 

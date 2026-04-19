@@ -11,6 +11,7 @@ fs.writeFileSync(testFile, '# Hello');
 process.env.SPEC_DISPLAY_FILE = testFile;
 process.env.SPEC_DISPLAY_HOST = '127.0.0.1';
 process.env.SPEC_DISPLAY_PORT = '0';
+process.env.SPEC_DISPLAY_NO_OPEN = '1';
 
 const { startServer } = require('./server.cjs');
 
@@ -54,6 +55,21 @@ async function runTests() {
            'shell must listen for Escape key to close drawer');
     assert(index.body.includes("getElementById('toc-toggle')"),
            'shell must wire the toggle button');
+
+    assert(index.body.includes('data-block-index'), 'served HTML should declare data-block-index');
+    assert(index.body.includes('function renderBlocks'), 'served HTML should define renderBlocks');
+    assert(index.body.includes('createContextualFragment'), 'served HTML should use createContextualFragment for HTML insertion');
+
+    assert(index.body.includes('edit-icon'), 'served HTML should have .edit-icon class');
+    assert(index.body.includes("'Edit block'"), 'edit icon needs an accessible label');
+
+    assert(index.body.includes('function enterEdit'), 'served HTML should define enterEdit');
+    assert(index.body.includes('function cancelEdit'), 'served HTML should define cancelEdit');
+    assert(index.body.includes('block-editor'), 'served HTML should have .block-editor CSS class');
+    assert(index.body.includes('block-editor-error'), 'editor should reserve a hidden error span for save failures');
+
+    assert(/fetch\(['"]\/content['"],\s*\{\s*method:\s*['"]PUT['"]/.test(index.body),
+           'served HTML should PUT to /content from commitEdit');
 
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');

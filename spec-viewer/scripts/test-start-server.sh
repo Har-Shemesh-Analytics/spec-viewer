@@ -25,7 +25,7 @@ else
 fi
 
 # Test: valid file should start server and output JSON
-output=$("$SCRIPT_DIR/start-server.sh" "$TMPDIR/test.md")
+output=$(SPEC_DISPLAY_NO_OPEN=1 "$SCRIPT_DIR/start-server.sh" "$TMPDIR/test.md")
 if echo "$output" | grep -q '"server-started"'; then
   echo "PASS: server started successfully"
   pid=$(echo "$output" | grep -o '"pid":[0-9]*' | grep -o '[0-9]*')

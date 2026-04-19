@@ -7,6 +7,7 @@ A Claude Code skill that opens markdown files in the browser with live reload. B
 - Renders markdown with syntax-highlighted code blocks
 - Table-of-contents sidebar with active-section highlight
 - Live reload — edits to the file appear instantly in the browser
+- **Click-to-edit any block** — hover over a paragraph, heading, list, code block, or blockquote; click the pencil icon; edit the raw markdown in an inline textarea; save with Cmd/Ctrl+Enter, the Save button, or by clicking outside the editor. Esc or Cancel discards.
 - Light/dark theme toggle (defaults to system preference)
 - Zero dependencies — just Node.js stdlib + CDN-loaded libraries
 - Auto-cleanup via parent process monitoring and idle timeout
@@ -45,6 +46,10 @@ spec-viewer/scripts/start-server.sh /path/to/file.md
 spec-viewer/scripts/stop-server.sh <port>
 # => {"status":"stopped"}
 ```
+
+## Editing limitations
+
+Single-editor assumption. If the file changes externally (another editor, `git checkout`, etc.) while you have an inline editor open, the live-reload discards your draft on the next broadcast. No conflict UI — reload wins.
 
 ## Requirements
 
