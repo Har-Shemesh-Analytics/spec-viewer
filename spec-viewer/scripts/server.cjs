@@ -270,6 +270,31 @@ function buildHtml(filename) {
     #content hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
     #content img { max-width: 100%; border-radius: 4px; }
     .block { position: relative; }
+    .edit-icon {
+      position: absolute;
+      top: 0;
+      right: -2.25rem;
+      width: 1.75rem;
+      height: 1.75rem;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+      color: var(--text-muted);
+      border-radius: 4px;
+      font-size: 0.95rem;
+      line-height: 1;
+      cursor: pointer;
+      visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .block:hover > .edit-icon { visibility: visible; }
+    .edit-icon:hover { color: var(--text); border-color: var(--text); }
+    .block.editing > .edit-icon { display: none; }
+    @media (max-width: 900px) {
+      .edit-icon { right: 0.25rem; top: 0.25rem; }
+    }
     #toc {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background: var(--bg);
@@ -471,6 +496,10 @@ function buildHtml(filename) {
         wrapper.className = 'block';
         wrapper.setAttribute('data-block-index', String(i));
         setHtml(wrapper, marked.parser([tokens[i]]));
+
+        wrapper.insertAdjacentHTML('beforeend',
+          '<button type="button" class="edit-icon" aria-label="Edit block">\u270E<\/button>');
+
         container.appendChild(wrapper);
       }
     }

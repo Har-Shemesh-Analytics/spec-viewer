@@ -60,6 +60,10 @@ async function runTests() {
     assert(index.body.includes('function renderBlocks'), 'served HTML should define renderBlocks');
     assert(index.body.includes('createContextualFragment'), 'served HTML should use createContextualFragment for HTML insertion');
 
+    assert(index.body.includes('edit-icon'), 'served HTML should have .edit-icon class');
+    assert(index.body.includes('aria-label="Edit block"') || index.body.includes("aria-label='Edit block'"),
+           'edit icon needs an accessible label');
+
     const content = await fetch(port, '/content');
     assert.strictEqual(content.body, '# Hello');
 
