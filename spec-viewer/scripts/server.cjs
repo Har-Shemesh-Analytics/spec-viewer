@@ -292,7 +292,8 @@ function buildHtml(filename) {
     .block:hover > .edit-icon { visibility: visible; }
     .edit-icon:hover { color: var(--text); border-color: var(--text); }
     .block.editing > .edit-icon { display: none; }
-    @media (max-width: 900px) {
+    @media (max-width: 1080px) {
+      .block { padding-right: 2.5rem; }
       .edit-icon { right: 0.25rem; top: 0.25rem; }
     }
     #toc {
