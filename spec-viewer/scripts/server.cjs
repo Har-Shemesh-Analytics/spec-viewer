@@ -590,10 +590,6 @@ function buildHtml(filename) {
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
           e.preventDefault();
           commitEdit(i);
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          cancelEdit(i);
         }
       });
     }
