@@ -19,6 +19,7 @@ NODE_TESTS=(
   test-browser-open
   test-content-write
   test-self-write-suppression
+  test-lex-roundtrip
 )
 
 SHELL_TESTS=(
