@@ -296,6 +296,38 @@ function buildHtml(filename) {
       .block { padding-right: 2.5rem; }
       .edit-icon { right: 0.25rem; top: 0.25rem; }
     }
+    .block-editor {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin: 0.5rem 0;
+    }
+    .block-editor textarea {
+      width: 100%;
+      min-height: 4em;
+      padding: 0.6rem 0.75rem;
+      font-family: var(--mono-font);
+      font-size: 0.95em;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--code-bg);
+      color: var(--text);
+      resize: vertical;
+    }
+    .block-editor textarea:focus { outline: 2px solid var(--toc-accent); outline-offset: -1px; }
+    .block-editor-actions { display: flex; gap: 0.5rem; align-items: center; }
+    .block-editor-actions button {
+      padding: 0.35rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--code-bg);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+    }
+    .block-editor-actions button.save { background: var(--toc-accent); color: var(--bg); border-color: transparent; }
+    .block-editor-error { color: #c0392b; font-size: 0.9em; flex: 1; }
     #toc {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background: var(--bg);
@@ -505,6 +537,78 @@ function buildHtml(filename) {
       }
     }
 
+    function autosize(textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = textarea.scrollHeight + 'px';
+    }
+
+    function enterEdit(i) {
+      var wrapper = document.querySelector('.block[data-block-index="' + i + '"]');
+      if (!wrapper || wrapper.classList.contains('editing')) return;
+      wrapper.classList.add('editing');
+
+      while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
+
+      var editor = document.createElement('div');
+      editor.className = 'block-editor';
+
+      var textarea = document.createElement('textarea');
+      textarea.value = tokens[i].raw;
+      textarea.addEventListener('input', function () { autosize(textarea); });
+
+      var actions = document.createElement('div');
+      actions.className = 'block-editor-actions';
+
+      var save = document.createElement('button');
+      save.type = 'button';
+      save.className = 'save';
+      save.textContent = 'Save';
+      save.addEventListener('click', function () { commitEdit(i); });
+
+      var cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'cancel';
+      cancel.textContent = 'Cancel';
+      cancel.addEventListener('click', function () { cancelEdit(i); });
+
+      var error = document.createElement('span');
+      error.className = 'block-editor-error';
+      error.hidden = true;
+
+      actions.appendChild(save);
+      actions.appendChild(cancel);
+      actions.appendChild(error);
+
+      editor.appendChild(textarea);
+      editor.appendChild(actions);
+      wrapper.appendChild(editor);
+
+      textarea.focus();
+      autosize(textarea);
+
+      textarea.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          commitEdit(i);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          cancelEdit(i);
+        }
+      });
+    }
+
+    function cancelEdit(i) {
+      var wrapper = document.querySelector('.block[data-block-index="' + i + '"]');
+      if (!wrapper) return;
+      wrapper.classList.remove('editing');
+      setHtml(wrapper, marked.parser([tokens[i]]));
+      wrapper.insertAdjacentHTML('beforeend', '<button type="button" class="edit-icon" aria-label="Edit block">\u270E<\/button>');
+    }
+
+    // commitEdit is implemented in Task 7. Stub for now so Save doesn't throw.
+    function commitEdit(i) { cancelEdit(i); }
+
     function loadContent() {
       fetch('/content')
         .then(function (r) { return r.text(); })
@@ -629,6 +733,25 @@ function buildHtml(filename) {
     });
 
     loadContent();
+
+    document.getElementById('content').addEventListener('click', function (e) {
+      var icon = e.target.closest('.edit-icon');
+      if (!icon) return;
+      var wrapper = icon.closest('.block');
+      if (!wrapper) return;
+      var i = parseInt(wrapper.getAttribute('data-block-index'), 10);
+      if (!isNaN(i)) enterEdit(i);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var openEditor = document.querySelector('.block.editing');
+      if (!openEditor) return;
+      e.stopPropagation();
+      e.preventDefault();
+      var i = parseInt(openEditor.getAttribute('data-block-index'), 10);
+      if (!isNaN(i)) cancelEdit(i);
+    }, { capture: true });
 
     function connectWs() {
       var ws = new WebSocket('ws://' + location.host);
