@@ -624,10 +624,12 @@ function startServer() {
     const watchDir = path.dirname(file);
     const watchBase = path.basename(file);
     let debounceTimer = null;
+    let activeWatcher = null;
+    let activePollTimer = null;
 
     function startWatcher() {
       try {
-        const watcher = fs.watch(watchDir, (eventType, filename) => {
+        activeWatcher = fs.watch(watchDir, (eventType, filename) => {
           if (filename !== watchBase) return;
           clearTimeout(debounceTimer);
           debounceTimer = setTimeout(() => {
@@ -636,18 +638,25 @@ function startServer() {
             });
           }, 200);
         });
-        watcher.on('error', () => pollUntilExists());
+        activeWatcher.on('error', () => pollUntilExists());
       } catch (_) {
         pollUntilExists();
       }
     }
 
     function pollUntilExists() {
-      const timer = setInterval(() => {
+      activePollTimer = setInterval(() => {
         fs.access(file, fs.constants.F_OK, (err) => {
-          if (!err) { clearInterval(timer); startWatcher(); }
+          if (!err) { clearInterval(activePollTimer); activePollTimer = null; startWatcher(); }
         });
       }, 500);
+    }
+
+    function stopWatching() {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+      if (activeWatcher) { try { activeWatcher.close(); } catch (_) {} activeWatcher = null; }
+      if (activePollTimer) { clearInterval(activePollTimer); activePollTimer = null; }
     }
 
     startWatcher();
@@ -755,6 +764,16 @@ function startServer() {
 
       fs.writeFileSync(pidFile, String(process.pid));
 
+      const originalClose = server.close.bind(server);
+      server.close = (cb) => {
+        stopWatching();
+        for (const socket of clients) {
+          try { socket.destroy(); } catch (_) {}
+        }
+        clients.clear();
+        return originalClose(cb);
+      };
+
       server.on('close', () => {
         try { fs.unlinkSync(pidFile); } catch (_) {}
       });
@@ -769,9 +788,11 @@ function startServer() {
         file,
       }));
 
-      execFile(getOpenCommand(), [url], (err) => {
-        if (err) console.error('Failed to open browser:', err.message);
-      });
+      if (process.env.SPEC_DISPLAY_NO_OPEN !== '1') {
+        execFile(getOpenCommand(), [url], (err) => {
+          if (err) console.error('Failed to open browser:', err.message);
+        });
+      }
 
       const ownerPid = process.env.SPEC_DISPLAY_OWNER_PID
         ? parseInt(process.env.SPEC_DISPLAY_OWNER_PID, 10)
