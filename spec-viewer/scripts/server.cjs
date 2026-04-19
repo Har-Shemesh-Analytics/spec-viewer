@@ -631,10 +631,16 @@ function buildHtml(filename) {
         }
         return r.text();
       }).then(function () {
-        renderBlocks(newSource);
-        var items = buildToc();
-        setupObserver(items);
-        window.scrollTo(0, scrollY);
+        // Save succeeded. Re-render failures must not roll back tokens[i].raw —
+        // the file on disk has newRaw, so the in-memory state has to match.
+        try {
+          renderBlocks(newSource);
+          var items = buildToc();
+          setupObserver(items);
+          window.scrollTo(0, scrollY);
+        } catch (renderErr) {
+          console.error('Save succeeded but re-render failed:', renderErr);
+        }
       }).catch(function (err) {
         tokens[i].raw = savedRaw;
         if (errorEl) {
