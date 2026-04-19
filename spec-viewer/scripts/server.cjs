@@ -658,7 +658,7 @@ function startServer() {
         const html = buildHtml(file);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(html);
-      } else if (req.url === '/content') {
+      } else if (req.url === '/content' && req.method === 'GET') {
         try {
           const content = fs.readFileSync(file, 'utf8');
           res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -667,6 +667,46 @@ function startServer() {
           res.writeHead(500);
           res.end('Error reading file');
         }
+      } else if (req.url === '/content' && req.method === 'PUT') {
+        const declared = parseInt(req.headers['content-length'] || '0', 10);
+        const MAX_BODY = 5 * 1024 * 1024;
+        if (!declared || declared > MAX_BODY) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ status: 'error', message: 'Body must be between 1 byte and 5 MB' }));
+          req.resume();
+          return;
+        }
+        const chunks = [];
+        let received = 0;
+        req.on('data', (chunk) => {
+          received += chunk.length;
+          if (received > MAX_BODY) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'error', message: 'Body exceeded 5 MB' }));
+            req.destroy();
+            return;
+          }
+          chunks.push(chunk);
+        });
+        req.on('end', () => {
+          if (res.writableEnded) return;
+          const body = Buffer.concat(chunks).toString('utf8');
+          if (body.length === 0) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'error', message: 'Body must not be empty' }));
+            return;
+          }
+          try {
+            const tmp = file + '.tmp';
+            fs.writeFileSync(tmp, body, 'utf8');
+            fs.renameSync(tmp, file);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'ok' }));
+          } catch (err) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'error', message: String(err.message || err) }));
+          }
+        });
       } else {
         res.writeHead(404);
         res.end('Not found');
