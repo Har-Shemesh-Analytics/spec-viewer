@@ -18,6 +18,7 @@ NODE_TESTS=(
   test-lifecycle
   test-browser-open
   test-content-write
+  test-self-write-suppression
 )
 
 SHELL_TESTS=(

@@ -606,12 +606,14 @@ function startServer() {
 
     const clients = new Set();
     let lastActivity = Date.now();
+    let suppressWatchUntil = 0;
 
     function touchActivity() {
       lastActivity = Date.now();
     }
 
     function broadcast(msg) {
+      if (Date.now() < suppressWatchUntil) return;
       const payload = Buffer.from(JSON.stringify(msg));
       const frame = encodeFrame(OPCODES.TEXT, payload);
       for (const socket of clients) {
@@ -706,6 +708,7 @@ function startServer() {
             return;
           }
           try {
+            suppressWatchUntil = Date.now() + 1500;
             const tmp = file + '.tmp';
             fs.writeFileSync(tmp, body, 'utf8');
             fs.renameSync(tmp, file);
