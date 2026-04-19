@@ -512,6 +512,15 @@ function buildHtml(filename) {
 
     var tokens = [];
 
+    function buildEditIcon() {
+      var icon = document.createElement('button');
+      icon.type = 'button';
+      icon.className = 'edit-icon';
+      icon.setAttribute('aria-label', 'Edit block');
+      icon.textContent = '\u270E';
+      return icon;
+    }
+
     function renderBlocks(source) {
       tokens = marked.lexer(source);
 
@@ -530,8 +539,7 @@ function buildHtml(filename) {
         wrapper.setAttribute('data-block-index', String(i));
         setHtml(wrapper, marked.parser([tokens[i]]));
 
-        wrapper.insertAdjacentHTML('beforeend',
-          '<button type="button" class="edit-icon" aria-label="Edit block">\u270E<\/button>');
+        wrapper.appendChild(buildEditIcon());
 
         container.appendChild(wrapper);
       }
@@ -599,7 +607,7 @@ function buildHtml(filename) {
       if (!wrapper) return;
       wrapper.classList.remove('editing');
       setHtml(wrapper, marked.parser([tokens[i]]));
-      wrapper.insertAdjacentHTML('beforeend', '<button type="button" class="edit-icon" aria-label="Edit block">\u270E<\/button>');
+      wrapper.appendChild(buildEditIcon());
     }
 
     function commitEdit(i) {

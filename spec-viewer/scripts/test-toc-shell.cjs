@@ -61,8 +61,7 @@ async function runTests() {
     assert(index.body.includes('createContextualFragment'), 'served HTML should use createContextualFragment for HTML insertion');
 
     assert(index.body.includes('edit-icon'), 'served HTML should have .edit-icon class');
-    assert(index.body.includes('aria-label="Edit block"') || index.body.includes("aria-label='Edit block'"),
-           'edit icon needs an accessible label');
+    assert(index.body.includes("'Edit block'"), 'edit icon needs an accessible label');
 
     assert(index.body.includes('function enterEdit'), 'served HTML should define enterEdit');
     assert(index.body.includes('function cancelEdit'), 'served HTML should define cancelEdit');
