@@ -40,6 +40,10 @@ Cancel (closes the editor without writing): **Esc** or click the **Cancel** butt
 
 Click-outside-to-save matches the "I noticed a typo, fixed it, kept reading" flow. Buttons make the actions discoverable for first-time use. Keystrokes are the power-user path.
 
+"Click outside" means a click whose target is not inside the editor container — the textarea, the Save button, and the Cancel button all count as inside. The blur-saves handler must reject focus transitions to either button (otherwise clicking Cancel would race a blur-saves and write the change anyway). The simplest implementation is a document-level click handler that checks `event.target.closest('.block-editor')`; the textarea's `blur` event is not the right hook for this.
+
+The ToC drawer already has a global Esc handler (`server.cjs:560`) that closes the drawer when it's open. The editor's Esc handler must run first when an editor is open and `stopPropagation()` so a single Esc cancels the edit without also closing the drawer. If no editor is open, Esc behaves as today.
+
 ### Concurrency
 
 Single-editor assumption. If the file changes externally while you have an editor open, the broadcast reload wins and your draft is lost. Documented limitation. No conflict detection, no warning, no merge UI. This is YAGNI: the user is the only person editing their own specs locally; collisions are rare enough not to justify the UI surface.
@@ -60,7 +64,7 @@ The change is small. One new HTTP route on the server, one suppression flag in t
   - Body: UTF-8 text, the new full file contents.
   - Cap on `Content-Length`: 5 MB. Larger → 400.
   - Empty body → 400.
-  - Sets `suppressWatchUntil = Date.now() + 250` *before* writing.
+  - Sets `suppressWatchUntil = Date.now() + 1500` *before* writing. The window is generous on purpose: the watcher debounces broadcasts by 200ms, so the soonest a self-triggered broadcast can fire is ~200ms after the write event, and a slow fsync on a large file can push that further. 1500ms is well clear of plausible delays without being long enough to noticeably suppress a real concurrent external edit.
   - Atomic write: write `<file>.tmp` then rename onto the target.
   - On success: respond `{status:"ok"}` with 200.
   - On write error: respond `{status:"error", message}` with 500. Do not set the suppress flag if the write didn't happen.
@@ -136,6 +140,7 @@ Following the existing convention — standalone Node/shell scripts under `spec-
 New tests:
 
 - `test-content-write.cjs` — start server pointed at a temp file. PUT `/content` with new bytes; assert the file on disk matches exactly. Then test bad inputs: empty body → 400; body over the 5 MB cap → 400; PUT after the file has been deleted → 500 with a sane message.
+- `test-lex-roundtrip.cjs` — load a realistic spec file (one of the existing specs in this repo works), run `marked.lexer(source)` on it, join `tokens.map(t => t.raw)`, and assert the result equals the original byte-for-byte. This is the load-bearing assumption behind the whole-file PUT model — if it ever breaks (a `marked` upgrade, a token type that drops trailing whitespace), edits to one block would silently mutate other blocks. The test protects the assumption.
 - `test-self-write-suppression.cjs` — start server, connect a WS client, PUT `/content`, listen for messages for ~500ms; assert no `{type:'update'}` arrived. Then `fs.writeFile` directly (simulating an external editor); assert exactly one `{type:'update'}` arrives.
 
 Extended:
